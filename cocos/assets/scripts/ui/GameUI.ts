@@ -479,9 +479,11 @@ export class GameUI {
         this.roundLabel.string = view.state === 'waiting_payment'
             ? '等待开始'
             : view.roundDesc.replace('：开局', '').replace('：打开', ' · ');
-        this.ticketHint.string = view.tickets > 0 || view.debugUnlimited
-            ? '每日免费 1 张，次日恢复'
-            : '今日免费门票已用完，看广告或明天再来';
+        this.ticketHint.string = view.debugUnlimited
+            ? '本地试玩模式：不消耗门票，可无限开局'
+            : view.tickets > 0
+                ? '每日免费 1 张，次日恢复'
+                : '今日免费门票已用完，看广告或明天再来';
         this.playBtn.setEnabled(view.tickets > 0 || view.debugUnlimited);
         this.bargainBtn.setEnabled(!view.bargainUsed);
         this.resultTickets.string = '当前门票：' + view.tickets;

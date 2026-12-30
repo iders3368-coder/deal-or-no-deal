@@ -5,7 +5,7 @@
  * 台词节奏统一使用 Date.now() 作为时间基准。
  */
 
-import { _decorator, Component, EffectAsset, Font, Texture2D, Color, director, profiler, resources } from 'cc';
+import { _decorator, Component, EffectAsset, Font, ImageAsset, Texture2D, Color, director, profiler, resources } from 'cc';
 import {
     GameConfig,
     GameManager,
@@ -61,16 +61,22 @@ export class Main extends Component {
                 finish();
             });
         });
-        resources.load('textures/leather_grain', Texture2D, (err, tex) => {
-            if (!err) assets.leatherTexture = tex;
-            else console.warn('[stage] 皮革纹理加载失败');
-            finish();
-        });
-        resources.load('textures/brushed_gold', Texture2D, (err, tex) => {
-            if (!err) assets.brushedTexture = tex;
-            else console.warn('[stage] 拉丝纹理加载失败');
-            finish();
-        });
+        const loadTexture = (path: string, onOk: (tex: Texture2D) => void) => {
+            // resources 里的 PNG 加载结果是 ImageAsset，需要转成 Texture2D 并设置 REPEAT
+            resources.load(path, ImageAsset, (err, image) => {
+                if (err || !image) {
+                    console.warn('[stage] 纹理加载失败:', path);
+                } else {
+                    const tex = new Texture2D();
+                    tex.image = image;
+                    tex.setWrapMode(Texture2D.WrapMode.REPEAT, Texture2D.WrapMode.REPEAT);
+                    onOk(tex);
+                }
+                finish();
+            });
+        };
+        loadTexture('textures/leather_grain', (tex) => { assets.leatherTexture = tex; });
+        loadTexture('textures/brushed_gold', (tex) => { assets.brushedTexture = tex; });
         resources.load('fonts/TitleSerif-Bold', Font, (err, font) => {
             if (!err) fonts.title = font;
             finish();
@@ -84,6 +90,13 @@ export class Main extends Component {
     private initStage(assets: StageAssets, titleFont: Font | null, bodyFont: Font | null): void {
         const scene = director.getScene();
         if (!scene || this.ui) return;
+
+        // 浏览器本地试玩没有真实激励视频广告位，自动开启不消耗门票，避免卡住；
+        // 微信/抖音小游戏构建保持 debugUnlimited=false，走真实门票规则。
+        const host = globalThis as unknown as { tt?: unknown; wx?: unknown };
+        if (!host.tt && !host.wx) {
+            GameConfig.ticket.debugUnlimited = true;
+        }
 
         this.manager = new GameManager({ storage: createStorage(createPlatformStorage()) });
         this.stage = new Stage(scene, assets);
