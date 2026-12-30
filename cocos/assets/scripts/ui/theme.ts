@@ -5,6 +5,7 @@
 
 import {
     Color,
+    Font,
     Graphics,
     Label,
     Layers,
@@ -58,6 +59,17 @@ export interface LabelOptions {
     outlineWidth?: number;
     wrap?: boolean;
     lineHeight?: number;
+    /** title: 品牌宋体标题；body: 品牌黑体正文；system: 强制系统字体 */
+    font?: 'title' | 'body' | 'system';
+}
+
+let titleFont: Font | null = null;
+let bodyFont: Font | null = null;
+
+/** 由 Main 在 resources 字体加载完成后调用，设置全局品牌字体 */
+export function setThemeFonts(title: Font | null, body: Font | null): void {
+    titleFont = title;
+    bodyFont = body;
 }
 
 export function makeLabel(
@@ -74,24 +86,33 @@ export function makeLabel(
 ): Label {
     const node = new Node(name);
     node.layer = Layers.Enum.UI_2D;
-    addUITransform(node, w, h);
+    const trans = addUITransform(node, w, h);
     node.setPosition(x, y, 0);
     const label = node.addComponent(Label);
+    // 必须在设置 string/font 之前指定溢出模式，否则默认 NONE 会先把 UITransform 缩到文本尺寸
+    label.overflow = Label.Overflow.CLAMP;
+    label.enableWrapText = !!opts.wrap;
     label.string = text;
     label.fontSize = size;
     label.lineHeight = opts.lineHeight || Math.round(size * 1.3);
     label.color = color;
     label.isBold = !!opts.bold;
-    label.useSystemFont = true;
-    label.fontFamily = FONT;
+    const chosen = opts.font === 'system' ? null
+        : opts.font === 'title' ? titleFont
+            : bodyFont || titleFont;
+    if (chosen) {
+        label.font = chosen;
+        label.useSystemFont = false;
+    } else {
+        label.useSystemFont = true;
+        label.fontFamily = FONT;
+    }
     label.horizontalAlign = opts.align === 'left'
         ? Label.HorizontalAlign.LEFT
         : opts.align === 'right'
             ? Label.HorizontalAlign.RIGHT
             : Label.HorizontalAlign.CENTER;
     label.verticalAlign = Label.VerticalAlign.CENTER;
-    label.overflow = opts.wrap ? Label.Overflow.CLAMP : Label.Overflow.SHRINK;
-    if (opts.wrap) label.enableWrapText = true;
     if (opts.shadow) {
         label.enableShadow = true;
         label.shadowColor = new Color(0, 0, 0, 170);
@@ -103,6 +124,7 @@ export function makeLabel(
         label.outlineColor = opts.outline;
         label.outlineWidth = opts.outlineWidth || 2;
     }
+    trans.setContentSize(w, h);
     parent.addChild(node);
     return label;
 }
@@ -368,8 +390,8 @@ export function drawPhoneIcon(parent: Node, x: number, y: number, size: number, 
     // 听筒：旋转 -45° 的粗弧 + 两端圆头（Graphics 不支持变换，手动旋转顶点）
     const r = size * 0.4;
     const rot = -Math.PI / 4;
-    const start = Math.PI * 1.12;
-    const end = Math.PI * 1.88;
+    const start = Math.PI * 0.16;
+    const end = Math.PI * 0.84;
     const point = (angle: number) => {
         const px = Math.cos(angle) * r;
         const py = Math.sin(angle) * r;
@@ -378,7 +400,7 @@ export function drawPhoneIcon(parent: Node, x: number, y: number, size: number, 
             y: px * Math.sin(rot) + py * Math.cos(rot)
         };
     };
-    g.lineWidth = size * 0.2;
+    g.lineWidth = size * 0.17;
     g.strokeColor = color;
     g.lineCap = Graphics.LineCap.ROUND;
     const p0 = point(start);
@@ -391,9 +413,9 @@ export function drawPhoneIcon(parent: Node, x: number, y: number, size: number, 
     g.fillColor = color;
     const e0 = point(start);
     const e1 = point(end);
-    g.circle(e0.x, e0.y, size * 0.11);
+    g.circle(e0.x, e0.y, size * 0.14);
     g.fill();
-    g.circle(e1.x, e1.y, size * 0.11);
+    g.circle(e1.x, e1.y, size * 0.14);
     g.fill();
     parent.addChild(node);
     return node;

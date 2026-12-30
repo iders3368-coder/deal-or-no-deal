@@ -5,7 +5,7 @@
  * 台词节奏统一使用 Date.now() 作为时间基准。
  */
 
-import { _decorator, Component, EffectAsset, Color, director, profiler, resources } from 'cc';
+import { _decorator, Component, EffectAsset, Font, Texture2D, Color, director, profiler, resources } from 'cc';
 import {
     GameConfig,
     GameManager,
@@ -15,8 +15,9 @@ import {
     createStorage
 } from '../core';
 import type { ResultPayload } from '../core';
-import { Stage } from '../stage/Stage';
+import { Stage, type StageAssets } from '../stage/Stage';
 import { GameUI, type UICallbacks } from '../ui/GameUI';
+import { setThemeFonts } from '../ui/theme';
 import { AudioService } from '../platform/AudioService';
 import { createPlatformStorage, shareGame, showRewardedAd, vibrate } from '../platform/PlatformService';
 
@@ -45,29 +46,49 @@ export class Main extends Component {
         // 灰盒阶段关闭左下角性能统计面板，避免遮挡 UI
         profiler.hideStats();
 
-        // 自定义 Shader 随 resources 包按需加载；加载完成后 EffectAsset 自动注册，
-        // Stage 再按短名查找并应用，缺失时自动回退到内建材质。
-        const effectPaths = ['effects/gold-foil', 'effects/soft-glow', 'effects/stage-floor'];
-        let pending = effectPaths.length;
+        // 自定义 Shader、纹理与品牌字体随 resources 包按需加载；
+        // 加载完成后 EffectAsset 自动注册，Stage / GameUI 再应用。
+        const assets: StageAssets = {};
+        const fonts = { title: null as Font | null, body: null as Font | null };
+        let pending = 7;
         const finish = () => {
             pending -= 1;
-            if (pending === 0) this.initStage();
+            if (pending === 0) this.initStage(assets, fonts.title, fonts.body);
         };
-        effectPaths.forEach((path) => {
+        ['effects/gold-foil', 'effects/soft-glow', 'effects/stage-floor'].forEach((path) => {
             resources.load(path, EffectAsset, (err) => {
                 if (err) console.warn('[stage] 自定义 Shader 加载失败:', path);
                 finish();
             });
         });
+        resources.load('textures/leather_grain', Texture2D, (err, tex) => {
+            if (!err) assets.leatherTexture = tex;
+            else console.warn('[stage] 皮革纹理加载失败');
+            finish();
+        });
+        resources.load('textures/brushed_gold', Texture2D, (err, tex) => {
+            if (!err) assets.brushedTexture = tex;
+            else console.warn('[stage] 拉丝纹理加载失败');
+            finish();
+        });
+        resources.load('fonts/TitleSerif-Bold', Font, (err, font) => {
+            if (!err) fonts.title = font;
+            finish();
+        });
+        resources.load('fonts/BodySans-Bold', Font, (err, font) => {
+            if (!err) fonts.body = font;
+            finish();
+        });
     }
 
-    private initStage(): void {
+    private initStage(assets: StageAssets, titleFont: Font | null, bodyFont: Font | null): void {
         const scene = director.getScene();
         if (!scene || this.ui) return;
 
         this.manager = new GameManager({ storage: createStorage(createPlatformStorage()) });
-        this.stage = new Stage(scene);
+        this.stage = new Stage(scene, assets);
         this.audio = new AudioService(scene);
+        setThemeFonts(titleFont, bodyFont);
 
         const cb: UICallbacks = {
             onPlay: () => this.onPlay(),

@@ -188,5 +188,6 @@ cocos/
 - [x] 首轮视觉重做：黑金演播厅设计系统 `ui/theme.ts`、玻璃弹层、可跳过台词条、数字滚动、彩带、12 个 WAV 音效与平台适配
 - [x] M3 性能优化：静态网格合并 + 全平行光（DrawCall 1033 → 130，MeshRenderer 339 → 87，三角面 22616 → 9505）
 - [x] 自定义 Shader：`gold-foil` 金箔流光、`soft-glow` 柔和辉光、`stage-floor` 舞台地台，放在 `assets/resources/effects/` 由启动时加载注册
-- [x] 功能裁剪与双端包体：`settings/v2/packages/engine.json` 裁剪后 `wechatgame` 与 `bytedance-mini-game` 均为 3.0MB（低于微信 4MB 上限）
+- [x] 功能裁剪与双端包体：`settings/v2/packages/engine.json` 裁剪后 `wechatgame` 与 `bytedance-mini-game` 均为 3.4MB（低于微信 4MB 上限）
+- [x] 美术升级：圆角倒角箱体/U 形提手/铆钉、程序化皮革与拉丝金属贴图、思源宋体标题与思源黑体正文子集、品牌字阶与 TTF 布局修复
 - [ ] M3 收尾：双端真机验证（广告完整观看/中途关闭、分享回调、字体与触摸）、正式模型与品牌字体、真实 appid 与广告位

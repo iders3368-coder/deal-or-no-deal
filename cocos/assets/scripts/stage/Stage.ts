@@ -21,6 +21,7 @@ import {
     Mesh,
     MeshRenderer,
     Node,
+    Texture2D,
     Vec3,
     Vec4,
     primitives,
@@ -29,6 +30,12 @@ import {
     type Tween
 } from 'cc';
 import { buildMergedMesh, type MeshPart } from './meshMerge';
+import { createBeveledBox, createHandleGeometry } from './boxGeometry';
+
+export interface StageAssets {
+    leatherTexture?: Texture2D | null;
+    brushedTexture?: Texture2D | null;
+}
 
 export interface BoxView {
     index: number;
@@ -79,7 +86,7 @@ function resolveEffectName(shortName: string): string | null {
 }
 
 /** 创建自定义 effect 材质；effect 未打进包时返回 null，由调用方回退到标准材质 */
-function makeCustomMaterial(shortName: string, props: Record<string, Color | Vec4>): Material | null {
+function makeCustomMaterial(shortName: string, props: Record<string, Color | Vec4 | Texture2D>): Material | null {
     const name = resolveEffectName(shortName);
     if (!name) return null;
     const mat = new Material();
@@ -150,7 +157,7 @@ export class Stage {
     private playerBeam: Node;
     private ringPulse = 0;
 
-    constructor(parent: Node) {
+    constructor(parent: Node, assets: StageAssets = {}) {
         this.root = new Node('StageRoot');
         this.root.layer = Layers.Enum.DEFAULT;
         parent.addChild(this.root);
@@ -158,26 +165,35 @@ export class Stage {
         // 全部材质使用自研「金箔流光」着色器：固定影棚光向 + 可控亮度，
         // 不受小游戏引擎光照单位/色调映射差异影响；flowColor 置黑即关闭流光。
         const noFlow = new Color(0, 0, 0, 255);
-        const caseMat = (color: Color, rim: Color, base: number): Material =>
-            makeCustomMaterial('gold-foil', {
+        const caseMat = (color: Color, rim: Color, base: number): Material => {
+            const props: Record<string, Color | Vec4 | Texture2D> = {
                 mainColor: color,
                 rimColor: rim,
                 flowColor: noFlow,
-                params: new Vec4(0.8, 3.0, 1.0, base)
-            }) || makeMaterial(color, 0.12, 0.5, new Color(10, 6, 4, 255));
+                params: new Vec4(0.8, 3.0, 1.0, base),
+                detail: new Vec4(0.65, 2.0, 0, 0)
+            };
+            if (assets.leatherTexture) props.mainTexture = assets.leatherTexture;
+            return makeCustomMaterial('gold-foil', props)
+                || makeMaterial(color, 0.12, 0.5, new Color(10, 6, 4, 255));
+        };
 
-        this.boxMat = caseMat(BROWN, new Color(255, 214, 160, 255), 0.32);
-        this.playerMat = caseMat(new Color(214, 158, 66, 255), new Color(255, 238, 190, 255), 0.42);
-        this.openedMat = caseMat(RED_DARK, new Color(210, 110, 120, 255), 0.2);
-        this.plateInnerMat = caseMat(PLATE_DARK, new Color(110, 86, 64, 255), 0.2);
-        this.plateInnerOpenMat = caseMat(new Color(58, 18, 24, 255), new Color(150, 70, 80, 255), 0.22);
-        // 金色部件：开启流动高光带
-        this.goldMat = makeCustomMaterial('gold-foil', {
+        this.boxMat = caseMat(BROWN, new Color(255, 214, 160, 255), 0.35);
+        this.playerMat = caseMat(new Color(214, 158, 66, 255), new Color(255, 238, 190, 255), 0.45);
+        this.openedMat = caseMat(RED_DARK, new Color(210, 110, 120, 255), 0.23);
+        this.plateInnerMat = caseMat(PLATE_DARK, new Color(110, 86, 64, 255), 0.22);
+        this.plateInnerOpenMat = caseMat(new Color(58, 18, 24, 255), new Color(150, 70, 80, 255), 0.24);
+        // 金色部件：拉丝金属细节 + 流动高光带
+        const goldProps: Record<string, Color | Vec4 | Texture2D> = {
             mainColor: GOLD,
             rimColor: new Color(255, 240, 200, 255),
             flowColor: new Color(255, 248, 220, 255),
-            params: new Vec4(0.9, 2.4, 1.1, 0.42)
-        }) || makeMaterial(GOLD, 0.16, 0.28, new Color(96, 68, 12, 255));
+            params: new Vec4(0.9, 2.4, 1.1, 0.45),
+            detail: new Vec4(0.45, 1.5, 0, 0)
+        };
+        if (assets.brushedTexture) goldProps.mainTexture = assets.brushedTexture;
+        this.goldMat = makeCustomMaterial('gold-foil', goldProps)
+            || makeMaterial(GOLD, 0.16, 0.28, new Color(96, 68, 12, 255));
 
         // 相机
         this.cameraNode = new Node('Main Camera');
@@ -349,7 +365,11 @@ export class Stage {
 
     private buildBoxes(): void {
         const cubeGeo = primitives.box({ width: 1, height: 1, length: 1 });
-        const cube = utils.MeshUtils.createMesh(cubeGeo);
+        const bodyGeo = createBeveledBox(0.96, 0.96, 0.42, 0.055, 4);
+        const frameGeo = createBeveledBox(0.62, 0.44, 0.03, 0.012, 2);
+        const innerGeo = createBeveledBox(0.539, 0.361, 0.009, 0.004, 2);
+        const handleGeo = createHandleGeometry(0.16, 0.56, 0.48, 0.032, 10, 8);
+        const bodyMesh = utils.MeshUtils.createMesh(bodyGeo);
         // 竖屏 4 列 × 7 行（末两行各 3 个），合计 26 个，完整入镜
         const rows = [4, 4, 4, 4, 4, 3, 3];
         const colStep = 1.06;
@@ -366,17 +386,20 @@ export class Stage {
             { geometry: cubeGeo, position: new Vec3(0.46, 0, 0.215), scale: new Vec3(0.055, 0.9, 0.03) },
             // 锁扣
             { geometry: cubeGeo, position: new Vec3(0, 0.24, 0.235), scale: new Vec3(0.13, 0.11, 0.04) },
-            // 提手与两根立柱
-            { geometry: cubeGeo, position: new Vec3(0, 0.55, 0), scale: new Vec3(0.36, 0.07, 0.1) },
-            { geometry: cubeGeo, position: new Vec3(-0.16, 0.5, 0), scale: new Vec3(0.06, 0.1, 0.1) },
-            { geometry: cubeGeo, position: new Vec3(0.16, 0.5, 0), scale: new Vec3(0.06, 0.1, 0.1) },
-            // 号码牌外框
-            { geometry: cubeGeo, position: new Vec3(0, 0.02, 0.232), scale: new Vec3(0.62, 0.44, 0.03) }
+            // U 形弧形提手
+            { geometry: handleGeo, position: new Vec3(0, 0, 0) },
+            // 四角铆钉
+            { geometry: cubeGeo, position: new Vec3(-0.37, 0.28, 0.24), scale: new Vec3(0.04, 0.04, 0.018) },
+            { geometry: cubeGeo, position: new Vec3(0.37, 0.28, 0.24), scale: new Vec3(0.04, 0.04, 0.018) },
+            { geometry: cubeGeo, position: new Vec3(-0.37, -0.24, 0.24), scale: new Vec3(0.04, 0.04, 0.018) },
+            { geometry: cubeGeo, position: new Vec3(0.37, -0.24, 0.24), scale: new Vec3(0.04, 0.04, 0.018) },
+            // 圆角号码牌外框
+            { geometry: frameGeo, position: new Vec3(0, 0.02, 0.232) }
         ];
 
         // 号码牌内芯 + 箱盖缝（共用同一个动态材质）
         const plateParts: MeshPart[] = [
-            { geometry: cubeGeo, position: new Vec3(0, 0.02, 0.247), scale: new Vec3(0.539, 0.361, 0.009) },
+            { geometry: innerGeo, position: new Vec3(0, 0.02, 0.247) },
             { geometry: cubeGeo, position: new Vec3(0, 0.24, 0.216), scale: new Vec3(0.88, 0.022, 0.02) }
         ];
 
@@ -392,8 +415,8 @@ export class Stage {
                 node.setPosition(basePos);
                 this.root.addChild(node);
 
-                // 箱体：动态材质（普通 / 我的 / 已开）
-                attachMesh(node, 'Body', cube, this.boxMat, new Vec3(0, 0, 0), new Vec3(0.96, 0.96, 0.42));
+                // 箱体：圆角倒角几何 + 动态材质（普通 / 我的 / 已开）
+                attachMesh(node, 'Body', bodyMesh, this.boxMat, new Vec3(0, 0, 0), new Vec3(1, 1, 1));
                 // 金色部件合并：包边、锁扣、提手、号码牌外框
                 attachMerged(node, 'Shell', goldParts, this.goldMat);
                 // 号码牌内芯 + 箱盖缝合并

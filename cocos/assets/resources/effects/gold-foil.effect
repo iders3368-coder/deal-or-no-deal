@@ -6,10 +6,12 @@ CCEffect %{
     - vert: gold-vs:vert
       frag: gold-fs:frag
       properties:
+        mainTexture: { value: white }
         mainColor:  { value: [0.83, 0.62, 0.24, 1.0], linear: true, editor: { type: color } }
         rimColor:   { value: [1.0, 0.86, 0.55, 1.0], linear: true, editor: { type: color } }
         flowColor:  { value: [1.0, 0.9, 0.62, 1.0], linear: true, editor: { type: color } }
         params:     { value: [1.25, 2.6, 1.15, 0.34] }
+        detail:     { value: [0.0, 1.0, 0.0, 0.0] }
 }%
 
 CCProgram gold-vs %{
@@ -21,6 +23,7 @@ CCProgram gold-vs %{
 
   out vec3 v_worldPos;
   out vec3 v_worldNormal;
+  out vec2 v_uv;
 
   vec4 vert () {
     vec4 position;
@@ -32,6 +35,7 @@ CCProgram gold-vs %{
     vec4 pos = matWorld * position;
     v_worldPos = pos.xyz;
     v_worldNormal = normalize((matWorldIT * vec4(a_normal, 0.0)).xyz);
+    v_uv = a_texCoord;
 
     return cc_matProj * (cc_matView * matWorld) * position;
   }
@@ -44,6 +48,9 @@ CCProgram gold-fs %{
 
   in vec3 v_worldPos;
   in vec3 v_worldNormal;
+  in vec2 v_uv;
+
+  uniform sampler2D mainTexture;
 
   uniform Constant {
     vec4 mainColor;
@@ -51,6 +58,8 @@ CCProgram gold-fs %{
     vec4 flowColor;
     // x: 流光速度, y: 菲涅尔指数, z: 流光密度, w: 基础亮度
     vec4 params;
+    // x: 细节强度, y: UV 平铺倍数
+    vec4 detail;
   };
 
   vec4 frag () {
@@ -71,6 +80,8 @@ CCProgram gold-fs %{
 
     vec3 lit = mainColor.rgb * (params.w * 0.55 + d1 * 0.5);
     vec3 col = lit + flowColor.rgb * band * 0.12 + rimColor.rgb * (fres * 0.22 + d2 * 0.08);
+    float grain = texture(mainTexture, v_uv * detail.y).r;
+    col *= mix(1.0, grain, detail.x);
 
     return CCFragOutput(vec4(col, 1.0));
   }

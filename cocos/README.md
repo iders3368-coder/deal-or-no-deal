@@ -10,8 +10,9 @@
 - [x] Cocos Creator 3.8.8：`C:\Users\wenbo2\CocosCreator\3.8.8\CocosCreator.exe`
 - [x] `Main.scene`、3D 舞台与完整流程：`stage/Stage.ts`、`stage/meshMerge.ts`、`ui/GameUI.ts`、`ui/theme.ts`、`app/Main.ts`、`platform/AudioService.ts`、`platform/PlatformService.ts`
 - [x] 自定义 Shader：`assets/resources/effects/`（gold-foil / soft-glow / stage-floor），启动时由 `Main.ts` 加载注册
+- [x] 美术升级：圆角倒角箱体 + U 形提手 + 铆钉（`stage/boxGeometry.ts`）、程序化皮革/拉丝纹理、思源宋体标题与思源黑体正文子集
 - [x] 性能优化：DrawCall 1033 → 130，MeshRenderer 339 → 87，三角面 22616 → 9505
-- [x] 功能裁剪（`settings/v2/packages/engine.json`）：`wechatgame` 与 `bytedance-mini-game` 均约 3.0MB（低于微信 4MB 上限）
+- [x] 功能裁剪（`settings/v2/packages/engine.json`）：`wechatgame` 与 `bytedance-mini-game` 均约 3.4MB（低于微信 4MB 上限）
 - [x] 三端构建验证：`web-mobile`、`bytedance-mini-game`、`wechatgame` 均成功（产物在 `build/`）
 - [ ] M3 收尾：双端真机验证、正式模型与品牌字体、真实 appid 与广告位
 
@@ -58,6 +59,8 @@ cocos/
 ├── assets/scripts/platform/   # PlatformService.ts + AudioService.ts
 ├── assets/resources/audio/    # 12 个 WAV 音效
 ├── assets/resources/effects/  # 自定义 effect（须放 resources 才能打进包）
+├── assets/resources/textures/ # 程序化皮革 / 拉丝金纹理
+├── assets/resources/fonts/    # 思源宋体/黑体字符子集（含 UI 文案字符）
 ├── settings/v2/packages/engine.json # 引擎功能裁剪（主包 < 4MB）
 ├── tools/preview-server.js    # 本地试玩服务器（仅 127.0.0.1）
 ├── tests/                     # Vitest 测试

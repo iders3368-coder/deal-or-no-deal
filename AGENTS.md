@@ -22,7 +22,7 @@
 - 根目录是抖音小游戏工程；旧 H5 原型在 `legacy-web/`，浏览器预览在 `preview/`，上架图标和文案在 `store/`，都通过 `packOptions.ignore` 排除。
 - 当前 `project.config.json` 的 appid 是占位符，`src/config.js` 的 `ticket.adUnitId` 为空，不能直接提审上线。
 - 当前是 git 仓库，主分支为 `main`，提交信息使用中文；改代码前先确认工作区状态。
-- **3D 舞台版重写工程在 `cocos/`**（Cocos Creator 3.8.8 + TypeScript），方案见 `docs/3d-rewrite-plan.md`。已完成 M2 灰盒舞台、首轮视觉重做与 M3 性能优化：`ui/theme.ts` 设计系统、`stage/meshMerge.ts` 静态网格合并、`Stage.ts`（每个箱子 3 个 MeshRenderer、4 盏平行光，全材质走自研 Shader）、`assets/resources/effects/`（金箔流光 `gold-foil`、柔和辉光 `soft-glow`、舞台地台 `stage-floor`，由 `Main.ts` 启动时加载并注册）、`GameUI.ts`（玻璃弹层、可跳过台词条、数字滚动、彩带）、`Main.ts`（完整流程 + 音效）、`AudioService.ts`（resources/audio 12 个 WAV）、`PlatformService.ts`（tt/wx 广告/分享/震动适配）。DrawCall 从 1033 降到 130，三角面 9505；`settings/v2/packages/engine.json` 功能裁剪后微信/抖音包体均约 3.0MB（低于 4MB）。本地试玩：`cd cocos && node tools/preview-server.js` → http://127.0.0.1:3010/。剩余：真机验证、正式模型与品牌字体、微信/抖音真实 appid 与广告位。根目录原生 Canvas 工程保留为线上基线与规则对照，不要在未确认前删除。
+- **3D 舞台版重写工程在 `cocos/`**（Cocos Creator 3.8.8 + TypeScript），方案见 `docs/3d-rewrite-plan.md`。已完成 M2 灰盒舞台、首轮视觉重做、M3 性能优化与美术升级：`ui/theme.ts` 设计系统（含品牌字体加载）、`stage/meshMerge.ts` 静态网格合并、`stage/boxGeometry.ts` 圆角倒角箱体与 U 形提手、`Stage.ts`（每箱 3 个 MeshRenderer、4 盏平行光，全材质走自研 Shader）、`assets/resources/effects/`（金箔流光/柔和辉光/舞台地台，含细节贴图采样）、`assets/resources/textures/`（程序化皮革与拉丝金）、`assets/resources/fonts/`（思源宋体标题/思源黑体正文字符子集）、`GameUI.ts`、`Main.ts`、`AudioService.ts`、`PlatformService.ts`。DrawCall 1033 → 130，三角面 21361；`settings/v2/packages/engine.json` 功能裁剪后微信/抖音包体均约 3.4MB（低于 4MB）。本地试玩：`cd cocos && node tools/preview-server.js` → http://127.0.0.1:3010/。剩余：真机验证、正式商业模型与配音、真实 appid 与广告位。根目录原生 Canvas 工程保留为线上基线与规则对照，不要在未确认前删除。
 
 ## 目录结构
 ```
@@ -122,7 +122,9 @@
 - 前向管线里每盏局部光（点光/聚光）都会给所有不透明物体多一遍绘制；舞台只用平行光（最多 4 盏），需要补光优先加平行光而不是点光。
 - 静态部件用 `stage/meshMerge.ts` 合并：每个箱子仅 Body / Shell / Plate 三个 MeshRenderer，舞台装饰按材质合并，全场景 87 个 MeshRenderer、约 130 DrawCall。新增装饰必须合并进同类材质网格，不要逐个 addChild MeshRenderer。
 - 自定义 effect 放在 `assets/resources/effects/`，由 `Main.ts` 启动时用 `resources.load` 加载并注册；不要只放在 `assets/effects/` 靠场景载体引用，否则会被构建剔除。
-- 舞台材质统一走 `gold-foil` / `soft-glow` / `stage-floor` 自研 Shader（固定影棚光向），不要用 `builtin-standard` 配高照度平行光——裁剪引擎下会过曝发白。`flowColor` 置黑即关闭流光带。
+- 舞台材质统一走 `gold-foil` / `soft-glow` / `stage-floor` 自研 Shader（固定影棚光向），不要用 `builtin-standard` 配高照度平行光——裁剪引擎下会过曝发白。`flowColor` 置黑即关闭流光带；`detail.x` 控制皮革/拉丝细节贴图强度。
+- 自定义 TTF 标签（`Label.font` 非系统字体）必须在设置 `string` / `fontSize` 之前把 `overflow` 设为 `CLAMP`、`enableWrapText` 设为 `!!opts.wrap`，并在末尾恢复 `UITransform.setContentSize(w, h)`；否则默认 `NONE` 会先把 UITransform 缩到文本尺寸，导致后续字号被裁切或缩成 18px。
+- 字体资源放 `assets/resources/fonts/`（思源宋体/黑体 355 字符子集，约 340KB），纹理放 `assets/resources/textures/`（程序化皮革/拉丝金），均由 `Main.ts` 启动时 `resources.load` 加载；新增 UI 文案后需重新生成字符子集，避免出现缺字方框。
 - `settings/v2/packages/engine.json` 的 `modules.configs.defaultConfig` 控制功能裁剪，仅保留 base / gfx-webgl(-2) / 3d / 2d / ui / graphics / affine-transform / intersection-2d / primitive / profiler / audio / tween / custom-pipeline，主包 3.0MB 以下；新增引擎组件时同步开启对应特性。
 - 命令行构建时若报 `EPERM: index.html`，先停掉 `tools/preview-server.js` 和调试用 Chrome，必要时删除 `cocos/build/<platform>/` 后重建。
 

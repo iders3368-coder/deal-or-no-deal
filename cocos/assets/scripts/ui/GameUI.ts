@@ -151,12 +151,12 @@ export class GameUI {
 
         makeGlassPanel(this.hud, 'TopBar', 0, topY, 700, 72, 36);
         drawTicketIcon(this.hud, -314, topY, 30, C.gold);
-        this.ticketLabel = makeLabel(this.hud, 'Tickets', -264, topY, 130, 44, '1', 32, C.gold, {
+        this.ticketLabel = makeLabel(this.hud, 'Tickets', -238, topY, 110, 44, '1', 32, C.gold, {
             bold: true,
             align: 'left',
             shadow: true
         });
-        this.roundLabel = makeLabel(this.hud, 'Round', 10, topY, 320, 44, '等待开始', 25, C.sub, {
+        this.roundLabel = makeLabel(this.hud, 'Round', 10, topY, 360, 44, '等待开始', 23, C.sub, {
             bold: true
         });
         this.remainLabel = makeLabel(this.hud, 'Remain', 274, topY, 130, 44, '剩余 26', 26, C.text, {
@@ -186,7 +186,7 @@ export class GameUI {
         ag.circle(0, 0, 36);
         ag.stroke();
         this.speechBar.addChild(avatarNode);
-        makeLabel(avatarNode, 'HostName', 0, 0, 64, 64, '博', 38, C.ink, { bold: true });
+        makeLabel(avatarNode, 'HostName', 0, 0, 64, 64, '博', 38, C.ink, { bold: true, font: 'title' });
         this.speechLabel = makeLabel(this.speechBar, 'Speech', 38, 8, 560, 76, '', 25, C.cream, {
             align: 'left',
             wrap: true,
@@ -210,6 +210,7 @@ export class GameUI {
         this.makeDim(this.ticketPanel, 120);
         this.ticketCard = makeGlassPanel(this.ticketPanel, 'Card', 0, -10, 620, 790, 32);
         makeLabel(this.ticketCard, 'Title', 0, 292, 560, 92, '一掷千金', 76, C.gold, {
+            font: 'title',
             bold: true,
             shadow: true,
             outline: rgba(92, 62, 14, 255),
@@ -253,6 +254,7 @@ export class GameUI {
         this.bankerCard = makeGlassPanel(this.bankerPanel, 'Card', 0, 0, 620, 720, 32);
         drawPhoneIcon(this.bankerCard, 0, 272, 44, C.gold);
         makeLabel(this.bankerCard, 'Title', 0, 200, 560, 64, '银行家来电', 46, C.text, {
+            font: 'title',
             bold: true,
             shadow: true
         });
@@ -276,6 +278,7 @@ export class GameUI {
         this.makeDim(this.bargainPanel, 160);
         this.bargainCard = makeGlassPanel(this.bargainPanel, 'Card', 0, 0, 660, 960, 32);
         makeLabel(this.bargainCard, 'Title', 0, 412, 600, 62, '讨价还价', 48, C.gold, {
+            font: 'title',
             bold: true,
             shadow: true
         });
@@ -328,6 +331,7 @@ export class GameUI {
         this.makeDim(this.resultPanel, 160);
         this.resultCard = makeGlassPanel(this.resultPanel, 'Card', 0, 0, 620, 800, 32);
         this.resultTitle = makeLabel(this.resultCard, 'Title', 0, 300, 560, 70, '游戏结束', 48, C.gold, {
+            font: 'title',
             bold: true,
             shadow: true
         });
