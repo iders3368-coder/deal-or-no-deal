@@ -1,0 +1,77 @@
+// 金箔流光材质：固定双光源 + 菲涅尔边缘光 + 斜向流动高光带
+CCEffect %{
+  techniques:
+  - name: opaque
+    passes:
+    - vert: gold-vs:vert
+      frag: gold-fs:frag
+      properties:
+        mainColor:  { value: [0.83, 0.62, 0.24, 1.0], linear: true, editor: { type: color } }
+        rimColor:   { value: [1.0, 0.86, 0.55, 1.0], linear: true, editor: { type: color } }
+        flowColor:  { value: [1.0, 0.9, 0.62, 1.0], linear: true, editor: { type: color } }
+        params:     { value: [1.25, 2.6, 1.15, 0.34] }
+}%
+
+CCProgram gold-vs %{
+  precision highp float;
+  #include <legacy/input>
+  #include <builtin/uniforms/cc-global>
+  #include <legacy/decode-base>
+  #include <legacy/local-batch>
+
+  out vec3 v_worldPos;
+  out vec3 v_worldNormal;
+
+  vec4 vert () {
+    vec4 position;
+    CCVertInput(position);
+
+    mat4 matWorld, matWorldIT;
+    CCGetWorldMatrixFull(matWorld, matWorldIT);
+
+    vec4 pos = matWorld * position;
+    v_worldPos = pos.xyz;
+    v_worldNormal = normalize((matWorldIT * vec4(a_normal, 0.0)).xyz);
+
+    return cc_matProj * (cc_matView * matWorld) * position;
+  }
+}%
+
+CCProgram gold-fs %{
+  precision highp float;
+  #include <legacy/output-standard>
+  #include <builtin/uniforms/cc-global>
+
+  in vec3 v_worldPos;
+  in vec3 v_worldNormal;
+
+  uniform Constant {
+    vec4 mainColor;
+    vec4 rimColor;
+    vec4 flowColor;
+    // x: 流光速度, y: 菲涅尔指数, z: 流光密度, w: 基础亮度
+    vec4 params;
+  };
+
+  vec4 frag () {
+    vec3 N = normalize(v_worldNormal);
+    vec3 V = normalize(cc_cameraPos.xyz - v_worldPos);
+    float ndv = clamp(dot(N, V), 0.0, 1.0);
+    float fres = pow(1.0 - ndv, params.y);
+
+    // 与舞台主光 / 冷蓝轮廓光一致的固定光向
+    vec3 L1 = normalize(vec3(-0.45, 0.78, 0.52));
+    vec3 L2 = normalize(vec3(0.52, 0.32, -0.62));
+    float d1 = max(dot(N, L1), 0.0);
+    float d2 = max(dot(N, L2), 0.0);
+
+    // 斜向流光带
+    float phase = (v_worldPos.x * 0.9 + v_worldPos.y * 1.5) * params.z - cc_time.x * params.x;
+    float band = pow(clamp(sin(phase) * 0.5 + 0.5, 0.0, 1.0), 7.0);
+
+    vec3 lit = mainColor.rgb * (params.w * 0.55 + d1 * 0.5);
+    vec3 col = lit + flowColor.rgb * band * 0.12 + rimColor.rgb * (fres * 0.22 + d2 * 0.08);
+
+    return CCFragOutput(vec4(col, 1.0));
+  }
+}%

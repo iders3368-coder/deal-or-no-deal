@@ -448,6 +448,7 @@ class GameApp {
         const value = Number(this.ui.bargainText);
         if (!Number.isFinite(value) || value <= 0) {
             this.ui.bargainMessage = getDialog('bargainInvalid');
+            this.renderer.shakeBargainInput();
             this.audio.play('reject');
             return;
         }
@@ -455,6 +456,7 @@ class GameApp {
         const result = this.manager.bargainSubmit(value);
         if (!result.success) {
             this.ui.bargainMessage = result.message || getDialog('bargainInvalid');
+            this.renderer.shakeBargainInput();
             this.audio.play('reject');
             return;
         }
@@ -472,6 +474,7 @@ class GameApp {
 
         this.audio.play('reject');
         this.ui.bargainMessage = result.message || getDialog('bargainRejectHigh');
+        this.renderer.shakeBargainInput();
         this.ui.inputLocked = true;
         this.ui.bargainLocked = true;
         this.ui.bargainText = '';
@@ -491,6 +494,7 @@ class GameApp {
         this.ui.overlay = 'banker';
         this.ui.bargainText = '';
         this.ui.bargainMessage = '';
+        this.renderer.clearEffects();
         this.say(getDialog('dealOrNoDeal'));
     }
 
@@ -542,15 +546,23 @@ class GameApp {
         this.ui.overlay = 'result';
         this.ui.inputLocked = true;
 
-        if (diff > 0) this.audio.play('win');
-        else if (diff < 0) this.audio.play('lose');
-        else this.audio.play('click');
+        // 赢过银行家时撒彩带庆祝，并清掉上一轮遗留的抖动/粒子状态
+        this.renderer.clearEffects();
+        if (diff > 0) {
+            this.renderer.startCelebration();
+            this.audio.play('win');
+        } else if (diff < 0) {
+            this.audio.play('lose');
+        } else {
+            this.audio.play('click');
+        }
     }
 
     onRestart() {
         if (this.ui.overlay !== 'result') return;
         this.clearTimers();
         this.renderer.clearSpeech();
+        this.renderer.clearEffects();
         this.renderer.flip = null;
         this.manager.resetGame();
         this.ui = this.createUi();

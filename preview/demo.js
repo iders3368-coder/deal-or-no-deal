@@ -12,6 +12,11 @@
         const app = window.__gameApp;
         if (!app) return;
 
+        // 截图/布局检查时可用 ?motion=0 关闭动效，直接看终态
+        if (params.get('motion') === '0') {
+            app.renderer.motionEnabled = () => false;
+        }
+
         const manager = app.manager;
         manager.tickets = 5;
         manager.saveSession();

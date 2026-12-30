@@ -110,6 +110,11 @@ const GameConfig = {
         volume: 0.6
     },
 
+    // 动效总开关：false 时所有 Canvas 动画直接呈现终态（时长/缓动令牌见 src/easing.js）
+    motion: {
+        enabled: true
+    },
+
     storage: {
         prefix: 'dond:'
     }

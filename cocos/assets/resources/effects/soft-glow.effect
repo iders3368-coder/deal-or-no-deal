@@ -1,0 +1,74 @@
+// 柔和辉光材质：加色混合，球/柱体边缘按菲涅尔衰减，可沿 UV 纵向淡出
+CCEffect %{
+  techniques:
+  - name: transparent
+    passes:
+    - vert: glow-vs:vert
+      frag: glow-fs:frag
+      rasterizerState: { cullMode: none }
+      depthStencilState: { depthTest: true, depthWrite: false }
+      blendState:
+        targets:
+        - blend: true
+          blendSrc: src_alpha
+          blendDst: one
+          blendSrcAlpha: src_alpha
+          blendDstAlpha: one
+      properties:
+        mainColor: { value: [1.0, 0.83, 0.37, 0.55], linear: true, editor: { type: color } }
+        params:    { value: [1.8, 1.6, 1.6, 0.12] }
+}%
+
+CCProgram glow-vs %{
+  precision highp float;
+  #include <legacy/input>
+  #include <builtin/uniforms/cc-global>
+  #include <legacy/decode-base>
+  #include <legacy/local-batch>
+
+  out vec3 v_worldPos;
+  out vec3 v_worldNormal;
+  out vec2 v_uv;
+
+  vec4 vert () {
+    vec4 position;
+    CCVertInput(position);
+
+    mat4 matWorld, matWorldIT;
+    CCGetWorldMatrixFull(matWorld, matWorldIT);
+
+    vec4 pos = matWorld * position;
+    v_worldPos = pos.xyz;
+    v_worldNormal = normalize((matWorldIT * vec4(a_normal, 0.0)).xyz);
+    v_uv = a_texCoord;
+
+    return cc_matProj * (cc_matView * matWorld) * position;
+  }
+}%
+
+CCProgram glow-fs %{
+  precision highp float;
+  #include <legacy/output-standard>
+  #include <builtin/uniforms/cc-global>
+
+  in vec3 v_worldPos;
+  in vec3 v_worldNormal;
+  in vec2 v_uv;
+
+  uniform Constant {
+    vec4 mainColor;
+    // x: 边缘衰减指数, y: 顶部淡出起点(>=1 不淡出), z: 脉动速度, w: 脉动幅度
+    vec4 params;
+  };
+
+  vec4 frag () {
+    vec3 N = normalize(v_worldNormal);
+    vec3 V = normalize(cc_cameraPos.xyz - v_worldPos);
+    float ndv = clamp(dot(N, V), 0.0, 1.0);
+    float body = pow(ndv, params.x);
+    float fadeTop = 1.0 - smoothstep(params.y, 1.0, v_uv.y);
+    float pulse = 1.0 + sin(cc_time.x * params.z) * params.w;
+    float a = clamp(mainColor.a * body * fadeTop * pulse, 0.0, 1.0);
+    return CCFragOutput(vec4(mainColor.rgb, a));
+  }
+}%

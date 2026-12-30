@@ -1,0 +1,64 @@
+// 舞台地台材质：中心光池 + 扩散环纹 + 网格反光
+CCEffect %{
+  techniques:
+  - name: opaque
+    passes:
+    - vert: floor-vs:vert
+      frag: floor-fs:frag
+      properties:
+        baseColor: { value: [0.05, 0.07, 0.16, 1.0], linear: true, editor: { type: color } }
+        glowColor: { value: [0.83, 0.62, 0.24, 1.0], linear: true, editor: { type: color } }
+        params:    { value: [0.55, 0.55, 0.9, 0.35] }
+}%
+
+CCProgram floor-vs %{
+  precision highp float;
+  #include <legacy/input>
+  #include <builtin/uniforms/cc-global>
+  #include <legacy/decode-base>
+  #include <legacy/local-batch>
+
+  out vec3 v_worldPos;
+
+  vec4 vert () {
+    vec4 position;
+    CCVertInput(position);
+
+    mat4 matWorld, matWorldIT;
+    CCGetWorldMatrixFull(matWorld, matWorldIT);
+
+    vec4 pos = matWorld * position;
+    v_worldPos = pos.xyz;
+
+    return cc_matProj * (cc_matView * matWorld) * position;
+  }
+}%
+
+CCProgram floor-fs %{
+  precision highp float;
+  #include <legacy/output-standard>
+  #include <builtin/uniforms/cc-global>
+
+  in vec3 v_worldPos;
+
+  uniform Constant {
+    vec4 baseColor;
+    vec4 glowColor;
+    // x: 中心光池强度, y: 环纹强度, z: 网格密度, w: 网格反光强度
+    vec4 params;
+  };
+
+  vec4 frag () {
+    vec2 p = v_worldPos.xz;
+    float r = length(p * vec2(0.17, 0.22));
+    float pool = exp(-r * r * 1.7);
+    float ring = pow(clamp(sin(r * 2.4 - cc_time.x * 0.25) * 0.5 + 0.5, 0.0, 1.0), 10.0);
+
+    vec2 g = abs(fract(p * params.z) - 0.5);
+    float line = 1.0 - smoothstep(0.0, 0.035, min(g.x, g.y));
+
+    vec3 col = baseColor.rgb * (0.85 + line * params.w)
+      + glowColor.rgb * (pool * params.x * 0.22 + ring * pool * params.y * 0.22 + line * pool * params.w * 0.08);
+    return CCFragOutput(vec4(col, 1.0));
+  }
+}%

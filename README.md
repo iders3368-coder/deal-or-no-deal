@@ -117,6 +117,7 @@ deal-or-no-deal-main/
 │   ├── platform.js          # tt.* 平台适配、广告、分享、Toast
 │   ├── storage.js           # 本地存储（tt / 浏览器 / 内存）
 │   ├── audio.js             # 音效管理
+│   ├── easing.js            # 动效时长/缓动令牌与 cubic-bezier 求值
 │   └── utils.js             # 金额格式化、文案、日期工具
 ├── audio/                   # 内置 WAV 音效
 ├── test/                    # Node 自动化测试

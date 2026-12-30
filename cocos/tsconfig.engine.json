@@ -1,0 +1,17 @@
+{
+  "compilerOptions": {
+    "target": "ES2019",
+    "module": "ES2015",
+    "moduleResolution": "node",
+    "strict": true,
+    "experimentalDecorators": true,
+    "noEmit": true,
+    "skipLibCheck": true,
+    "baseUrl": ".",
+    "paths": {
+      "cc": ["C:/Users/wenbo2/CocosCreator/3.8.8/resources/resources/3d/engine/bin/.declarations/cc.d.ts"]
+    },
+    "types": []
+  },
+  "include": ["assets/scripts/**/*.ts"]
+}

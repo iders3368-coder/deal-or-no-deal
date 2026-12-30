@@ -28,3 +28,10 @@ preview/*.jpeg
 # 本地环境变量
 .env
 .env.*
+
+# Cocos Creator 3D 重写工程（node_modules 已被上方规则覆盖）
+cocos/library/
+cocos/temp/
+cocos/local/
+cocos/build/
+cocos/profiles/
