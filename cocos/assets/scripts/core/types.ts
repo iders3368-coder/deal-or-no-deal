@@ -137,6 +137,8 @@ export interface GameView {
     lastOffer: number;
     prize?: number;
     bargainUsed: boolean;
+    /** 讨价还价失败后禁止成交，只能继续 */
+    bargainRejected: boolean;
     tickets: number;
     otherBox: number;
     otherBoxAmount: number;

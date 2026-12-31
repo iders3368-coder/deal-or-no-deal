@@ -308,7 +308,10 @@ export class Main extends Component {
     private onDeal(): void {
         if (this.overlay !== 'banker') return;
         const result = this.manager.deal();
-        if (!result.success) return;
+        if (!result.success) {
+            this.ui.showToast(result.message || getDialog('dealBlockedAfterBargain'));
+            return;
+        }
         this.audio.play('deal');
         vibrate();
         this.setOverlay(null);
@@ -418,7 +421,7 @@ export class Main extends Component {
             this.ui.setBankerOffer(this.manager.bankerOffer, this.manager.playerBox);
             this.bargainMessage = '';
             this.bargainLocked = false;
-            this.say(getDialog('dealOrNoDeal'));
+            this.say(getDialog('dealOrNoDealAfterBargain'));
         });
     }
 

@@ -213,7 +213,27 @@ test('讨价还价：出价太低保持输入，出价太贪被拒绝并回到�
     assert.equal(high.accepted, false);
     assert.equal(high.keepOpen, false);
     assert.equal(h.manager.state, GameConfig.states.BANKER_OFFER);
+    assert.equal(h.manager.getState().bargainRejected, true);
 
+    // 讨价失败后不能再接受原报价，只能继续开箱
+    const blocked = h.manager.deal();
+    assert.equal(blocked.success, false);
+    assert.equal(h.manager.state, GameConfig.states.BANKER_OFFER);
+    const next = h.manager.noDeal();
+    assert.equal(next.success, true);
+    assert.equal(h.manager.state, GameConfig.states.PLAYING);
+});
+
+test('讨价还价：主动取消后仍然可以接受原报价', () => {
+    const h = createHarness();
+    h.manager.useTicket();
+    h.manager.selectPlayerBox(0);
+    openUntilOffer(h.manager);
+    const offer = h.manager.bankerOffer;
+
+    assert.equal(h.manager.bargainStart().success, true);
+    assert.equal(h.manager.bargainCancel().success, true);
+    assert.equal(h.manager.getState().bargainRejected, false);
     const deal = h.manager.deal();
     assert.equal(deal.success, true);
     assert.equal(deal.prize, offer);

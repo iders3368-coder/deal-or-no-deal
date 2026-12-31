@@ -364,7 +364,10 @@ class GameApp {
     onDeal() {
         if (this.ui.overlay !== 'banker') return;
         const result = this.manager.deal();
-        if (!result.success) return;
+        if (!result.success) {
+            this.renderer.showToast(result.message || getDialog('dealBlockedAfterBargain'));
+            return;
+        }
 
         this.audio.play('deal');
         platform.vibrate();
@@ -482,7 +485,7 @@ class GameApp {
             this.ui.overlay = 'banker';
             this.ui.bargainMessage = '';
             this.ui.bargainLocked = false;
-            this.say(getDialog('dealOrNoDeal'));
+            this.say(getDialog('dealOrNoDealAfterBargain'));
         });
     }
 

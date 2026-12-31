@@ -63,13 +63,13 @@ test('随机模拟 5000 局：成交/继续/讨价还价都不会抛异常，终
                 assert.notEqual(index, playerBox);
             } else if (manager.state === GameConfig.states.BANKER_OFFER) {
                 const action = random();
-                if (action < 0.35) {
+                if (action < 0.35 && !manager.bargainRejected) {
                     const result = manager.deal();
                     assert.equal(result.success, true);
                     assert.equal(typeof result.prize, 'number');
                     assert.equal(result.prize, manager.bankerOffer);
                     deals += 1;
-                } else if (action < 0.75 || manager.bargainUsed) {
+                } else if (action < 0.75 || manager.bargainUsed || manager.bargainRejected) {
                     const result = manager.noDeal();
                     assert.equal(result.success, true);
                     if (!result.gameOver) {

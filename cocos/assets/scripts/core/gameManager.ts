@@ -49,6 +49,8 @@ export class GameManager {
     lastOffer = 0;
     finalPrize = 0;
     bargainUsed = false;
+    /** 讨价还价被银行家拒绝后，本轮不能再接受原报价，只能继续 */
+    bargainRejected = false;
     otherBox = -1;
     otherBoxAmount = 0;
 
@@ -176,6 +178,7 @@ export class GameManager {
         this.lastOffer = 0;
         this.finalPrize = 0;
         this.bargainUsed = false;
+        this.bargainRejected = false;
         this.otherBox = -1;
         this.otherBoxAmount = 0;
     }
@@ -266,6 +269,9 @@ export class GameManager {
     deal(): DealResult {
         if (this.state !== GameState.BankerOffer) {
             return { success: false, message: '当前没有可接受的报价。' };
+        }
+        if (this.bargainRejected) {
+            return { success: false, message: getDialog('dealBlockedAfterBargain') };
         }
 
         this.lastOffer = this.bankerOffer;
@@ -405,6 +411,7 @@ export class GameManager {
         const maxAccept = Math.max(this.bankerOffer + 1, Math.floor(expectedValue * 0.65));
 
         if (ask > maxAccept) {
+            this.bargainRejected = true;
             this.state = GameState.BankerOffer;
             return {
                 success: true,
@@ -471,6 +478,7 @@ export class GameManager {
             lastOffer: this.lastOffer,
             prize: isFinal ? this.finalPrize : undefined,
             bargainUsed: this.bargainUsed,
+            bargainRejected: this.bargainRejected,
             tickets: this.tickets,
             otherBox: this.otherBox,
             otherBoxAmount: this.otherBoxAmount,

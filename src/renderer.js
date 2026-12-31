@@ -1102,11 +1102,13 @@ class Renderer {
 
         const buttonX = x + 22;
         const buttonW = panelW - 44;
-        this.button(buttonX, y + 174, buttonW, 46, '成交  DEAL', {
+        const dealLocked = !!view.bargainRejected;
+        this.button(buttonX, y + 174, buttonW, 46, dealLocked ? '成交已关闭（还价失败）' : '成交  DEAL', {
             id: 'banker:deal',
+            disabled: dealLocked,
             fill: COLORS.green,
             color: '#062317',
-            fontSize: 16
+            fontSize: dealLocked ? 13 : 16
         });
         this.button(buttonX, y + 228, buttonW, 46, '继续  NO DEAL', {
             id: 'banker:noDeal',

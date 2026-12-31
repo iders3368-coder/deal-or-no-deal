@@ -4,7 +4,7 @@
   "private": true,
   "description": "抖音小游戏《一掷千金》Canvas 版",
   "scripts": {
-    "test": "node --test",
+    "test": "node --test test/*.test.js",
     "preview": "node tools/build-preview.js && node server.js",
     "build:preview": "node tools/build-preview.js",
     "audio": "node tools/generate-audio.js"

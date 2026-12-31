@@ -89,6 +89,7 @@ export class GameUI {
     private readonly bankerCard: Node;
     private readonly bankerOffer: Label;
     private readonly bankerBox: Label;
+    private readonly dealBtn: UIButton;
     private readonly bargainBtn: UIButton;
 
     private readonly bargainPanel: Node;
@@ -267,7 +268,7 @@ export class GameUI {
         });
         this.bankerBox = makeLabel(this.bankerCard, 'Box', 0, 2, 560, 36, '你的 1 号箱', 23, C.sub);
 
-        makeButton(this.bankerCard, 'Deal', 0, -84, 520, 86, '成交  DEAL', 'green', 34, () => this.cb.onDeal());
+        this.dealBtn = makeButton(this.bankerCard, 'Deal', 0, -84, 520, 86, '成交  DEAL', 'green', 34, () => this.cb.onDeal());
         makeButton(this.bankerCard, 'NoDeal', 0, -182, 520, 86, '继续  NO DEAL', 'danger', 32, () => this.cb.onNoDeal());
         this.bargainBtn = makeButton(this.bankerCard, 'Bargain', 0, -268, 520, 74, '讨价还价（仅一次）', 'secondary', 26, () => this.cb.onBargain());
 
@@ -485,6 +486,9 @@ export class GameUI {
                 ? '每日免费 1 张，次日恢复'
                 : '今日免费门票已用完，看广告或明天再来';
         this.playBtn.setEnabled(view.tickets > 0 || view.debugUnlimited);
+        // 讨价还价被拒后不能再成交，只能继续开箱
+        this.dealBtn.setEnabled(!view.bargainRejected);
+        this.dealBtn.setLabel(view.bargainRejected ? '成交已关闭（还价失败）' : '成交  DEAL');
         this.bargainBtn.setEnabled(!view.bargainUsed);
         this.resultTickets.string = '当前门票：' + view.tickets;
     }

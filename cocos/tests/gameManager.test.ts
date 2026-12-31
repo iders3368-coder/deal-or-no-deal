@@ -213,7 +213,27 @@ describe('核心规则', () => {
         expect(high.accepted).toBe(false);
         expect(high.keepOpen).toBe(false);
         expect(h.manager.state).toBe(GameState.BankerOffer);
+        expect(h.manager.getState().bargainRejected).toBe(true);
 
+        // 讨价失败后不能再接受原报价，只能继续开箱
+        const blocked = h.manager.deal();
+        expect(blocked.success).toBe(false);
+        expect(h.manager.state).toBe(GameState.BankerOffer);
+        const next = h.manager.noDeal();
+        expect(next.success).toBe(true);
+        expect(h.manager.state).toBe(GameState.Playing);
+    });
+
+    test('讨价还价：主动取消后仍然可以接受原报价', () => {
+        const h = createHarness();
+        h.manager.useTicket();
+        h.manager.selectPlayerBox(0);
+        openUntilOffer(h.manager);
+        const offer = h.manager.bankerOffer;
+
+        expect(h.manager.bargainStart().success).toBe(true);
+        expect(h.manager.bargainCancel().success).toBe(true);
+        expect(h.manager.getState().bargainRejected).toBe(false);
         const deal = h.manager.deal();
         expect(deal.success).toBe(true);
         expect(deal.prize).toBe(offer);
